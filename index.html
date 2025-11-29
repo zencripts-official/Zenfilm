@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZenFilm • Watch Party</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;400;700;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #e50914;
+            --bg-dark: #050505;
+            --glass: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* =========================================
+           1. ENTRANCE PAGE (Splash Screen)
+           ========================================= */
+        #entrance-screen {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 9999; /* Top of everything */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 1s ease, visibility 1s;
+            background-image: radial-gradient(circle at center, #1a0000 0%, #000 70%);
+        }
+
+        .entrance-logo {
+            font-size: 60px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            margin-bottom: 40px;
+            background: linear-gradient(to right, #fff, #999);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            animation: fadeInDown 1s ease;
+        }
+        .entrance-logo span { color: var(--primary); -webkit-text-fill-color: var(--primary); }
+
+        .btn-enter {
+            padding: 15px 50px;
+            font-size: 18px;
+            font-weight: 700;
+            color: white;
+            background: transparent;
+            border: 2px solid var(--primary);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 0 15px rgba(229, 9, 20, 0.2);
+            animation: fadeInUp 1.2s ease;
+        }
+
+        .btn-enter:hover {
+            background: var(--primary);
+            box-shadow: 0 0 40px rgba(229, 9, 20, 0.8);
+            transform: scale(1.05);
+        }
+
+        .entrance-footer {
+            position: absolute;
+            bottom: 30px;
+            font-size: 12px;
+            color: #555;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            animation: fadeIn 2s ease;
+        }
+        .entrance-footer strong { color: #888; }
+
+        /* Animations */
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+
+        /* =========================================
+           2. MAIN APP UI (Hidden initially)
+           ========================================= */
+        
+        /* Navbar */
+        .navbar {
+            padding: 15px 5%;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(15px);
+            position: sticky; top: 0; z-index: 100; border-bottom: 1px solid var(--border);
+        }
+        .brand { font-size: 24px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+        .brand span { color: var(--primary); }
+
+        .live-badge {
+            font-size: 13px; color: #ff4d4d; padding: 6px 14px;
+            border-radius: 20px; font-weight: 600; border: 1px solid rgba(229, 9, 20, 0.3);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .dot { width: 8px; height: 8px; background: #ff4d4d; border-radius: 50%; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+        /* Main Layout */
+        .main-stage {
+            max-width: 1400px; margin: 30px auto; padding: 0 20px;
+            display: grid; grid-template-columns: 1fr 350px; gap: 25px;
+        }
+
+        /* Video */
+        .video-box {
+            position: relative; border-radius: 16px; overflow: hidden;
+            background: #000; box-shadow: 0 20px 50px rgba(0,0,0,0.9);
+            border: 1px solid var(--border); aspect-ratio: 16/9;
+        }
+        .video-box::after {
+            content: ''; position: absolute; inset: -1px; z-index: -1;
+            background: linear-gradient(45deg, #e50914, transparent, #000);
+            filter: blur(30px); opacity: 0.3;
+        }
+        video { width: 100%; height: 100%; object-fit: contain; }
+
+        /* Overlay */
+        #overlay {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px); display: flex; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 50; transition: opacity 0.5s;
+        }
+        .btn-play { font-size: 60px; background: none; border: none; cursor: pointer; transition: transform 0.2s; }
+        .btn-play:hover { transform: scale(1.1); }
+
+        /* Chat */
+        .chat-panel {
+            background: var(--glass); border: 1px solid var(--border);
+            border-radius: 16px; backdrop-filter: blur(12px);
+            display: flex; flex-direction: column; height: 100%; max-height: 700px;
+        }
+        .chat-header { padding: 15px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 14px; color: #ddd; }
+        
+        .messages { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
+        .messages::-webkit-scrollbar { width: 4px; }
+        .messages::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+
+        .msg-bubble {
+            background: rgba(255,255,255,0.08); padding: 10px 14px;
+            border-radius: 12px; border-bottom-left-radius: 2px; font-size: 14px;
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Reaction Bar */
+        .reaction-bar { padding: 10px; display: flex; justify-content: space-around; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2); }
+        .reaction-btn { background: none; border: none; font-size: 20px; cursor: pointer; transition: transform 0.2s; }
+        .reaction-btn:hover { transform: scale(1.3); }
+
+        .input-area { padding: 15px; display: flex; gap: 10px; background: rgba(0,0,0,0.3); }
+        input {
+            width: 100%; background: rgba(255,255,255,0.07); border: 1px solid var(--border);
+            padding: 12px 18px; border-radius: 30px; color: white; outline: none; font-family: 'Outfit', sans-serif;
+        }
+        input:focus { border-color: var(--primary); background: rgba(0,0,0,0.6); }
+        .btn-send {
+            background: var(--primary); border: none; width: 45px; height: 45px;
+            border-radius: 50%; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+
+        @media (max-width: 900px) { .main-stage { grid-template-columns: 1fr; } .chat-panel { height: 450px; } }
+    </style>
+</head>
+<body>
+
+    <div id="entrance-screen">
+        <div class="entrance-logo">ZEN<span>FILM</span></div>
+        <button class="btn-enter" onclick="enterApp()">Enter Theater</button>
+        <div class="entrance-footer">Powered by <strong>Zencripts Labs</strong></div>
+    </div>
+
+
+    <nav class="navbar">
+        <div class="brand">ZEN<span>FILM</span></div>
+        <div class="live-badge"><div class="dot"></div> LIVE NOW</div>
+    </nav>
+
+    <div class="main-stage">
+        
+        <div class="video-box">
+            <div id="overlay">
+                <button class="btn-play" onclick="joinStream()">🍿</button>
+                <div style="margin-top:10px; color:#ccc;">Tap popcorn to sync</div>
+            </div>
+            
+            <video id="myVideo" playsinline controls>
+                <source src="/video" type="video/mp4">
+            </video>
+        </div>
+
+        <div class="chat-panel">
+            <div class="chat-header">💬 LIVE CHAT</div>
+            
+            <div class="messages" id="messages">
+                <div style="text-align:center; font-size:12px; color:#666; margin-top:10px;">
+                    Powered by Zencripts Labs 🧪
+                </div>
+            </div>
+
+            <div class="reaction-bar">
+                <button class="reaction-btn" onclick="sendEmoji('🔥')">🔥</button>
+                <button class="reaction-btn" onclick="sendEmoji('❤️')">❤️</button>
+                <button class="reaction-btn" onclick="sendEmoji('😂')">😂</button>
+                <button class="reaction-btn" onclick="sendEmoji('😯')">😯</button>
+                <button class="reaction-btn" onclick="sendEmoji('🎉')">🎉</button>
+            </div>
+
+            <div class="input-area">
+                <input type="text" id="chatInput" placeholder="Type a message... ✨" autocomplete="off">
+                <button class="btn-send" onclick="sendChat()"><i class="bi bi-send-fill"></i></button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // --- Entrance Logic ---
+        function enterApp() {
+            const screen = document.getElementById('entrance-screen');
+            screen.style.opacity = '0';
+            setTimeout(() => {
+                screen.style.display = 'none';
+            }, 1000); // 1 second fade out
+        }
+
+        // --- Existing App Logic ---
+        const socket = io();
+        const video = document.getElementById("myVideo");
+        const overlay = document.getElementById("overlay");
+        const msgs = document.getElementById("messages");
+
+        let isRemote = false; 
+        let hasJoined = false;
+
+        function joinStream() {
+            overlay.style.opacity = '0';
+            setTimeout(() => overlay.style.display = 'none', 500);
+            video.play().then(() => { hasJoined = true; }).catch(console.log);
+        }
+
+        // Sync
+        socket.on('sync-update', (data) => {
+            if (!hasJoined) return;
+            isRemote = true;
+            if (Math.abs(video.currentTime - data.currentTime) > 0.2) {
+                video.currentTime = data.currentTime;
+            }
+            if (data.isPlaying && video.paused) video.play().catch(()=>{});
+            else if (!data.isPlaying && !video.paused) video.pause();
+            setTimeout(() => { isRemote = false; }, 50);
+        });
+
+        // Actions
+        function emitAction() {
+            if (isRemote || !hasJoined) return;
+            socket.emit('sync-action', {
+                isPlaying: !video.paused,
+                currentTime: video.currentTime
+            });
+        }
+        video.onplay = emitAction;
+        video.onpause = emitAction;
+        video.onseeked = emitAction;
+
+        socket.on('video-changed', (data) => {
+            video.src = data.url; video.load();
+            overlay.style.display = 'flex'; overlay.style.opacity = '1';
+            hasJoined = false;
+        });
+
+        // Chat
+        function sendChat() {
+            const input = document.getElementById('chatInput');
+            const val = input.value.trim();
+            if(val) { socket.emit('chat-msg', val); input.value = ''; }
+        }
+        function sendEmoji(emoji) { socket.emit('chat-msg', emoji); }
+
+        document.getElementById('chatInput').addEventListener('keypress', (e) => {
+            if(e.key === 'Enter') sendChat();
+        });
+
+        socket.on('chat-msg', (msg) => {
+            const d = document.createElement('div');
+            d.className = 'msg-bubble';
+            d.textContent = msg;
+            msgs.appendChild(d);
+            msgs.scrollTop = msgs.scrollHeight;
+        });
+    </script>
+
+</body>
+</html>
